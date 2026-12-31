@@ -1,0 +1,8 @@
+VERSION: "0.1.0",
+GAME_VERSION_MAJOR: 71,
+GAME_VERSION_MINOR: 96,
+NAME: "District Inspector",
+DESC: "Drag an area to inspect jobs, housing capacity and vacancies without changing the city.",
+AUTHOR: "Sedge",
+INFO: "Requires Polyphon. V71.96. This game mod includes game sources licensed by Gamatron AB under the Game Modding License.",
+

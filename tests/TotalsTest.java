@@ -1,0 +1,26 @@
+package sedgeworks.district;
+public final class TotalsTest {
+    static void equal(int actual, int expected) {
+        if (actual != expected) throw new AssertionError(actual + " != " + expected);
+    }
+    public static void main(String[] args) {
+        Totals t = new Totals();
+        for (int tile=0; tile<20; tile++) if (t.visit(101)) t.work(8,12,15);
+        for (int tile=0; tile<15; tile++) if (t.visit(102)) t.home(10,7);
+        if (t.visit(103)) t.unfinished++;
+        if (t.visit(103)) throw new AssertionError("duplicate unfinished");
+        equal(t.workplaces,1); equal(t.homes,1); equal(t.employed,8);
+        equal(t.requested,12); equal(t.maximum,15); equal(t.beds,10);
+        equal(t.vacancies(),4); equal(t.vacantBeds(),3); equal(t.deficit(),2);
+        equal(t.surplus(),0); equal(t.unfinished,1);
+        if(t.visit(104)) t.home(5,0);
+        equal(t.deficit(),0); equal(t.surplus(),3); equal(t.vacantBeds(),8);
+        if(t.visit(105)) t.work(7,2,7);
+        equal(t.vacancies(),4); // overstaff elsewhere cannot cancel a vacant job
+        t.species("Garthimi",true); t.species("Garthimi",false); t.species("Garthimi",true);
+        equal(t.species.get("Garthimi")[0],2); equal(t.species.get("Garthimi")[1],1);
+        Totals empty=new Totals(); equal(empty.deficit(),0); equal(empty.vacantBeds(),0);
+        System.out.println("District Inspector aggregation tests passed.");
+    }
+}
+

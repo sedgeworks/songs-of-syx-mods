@@ -1,0 +1,3 @@
+This game mod includes game sources licensed by Gamatron AB under the Game Modding License.
+Original District Inspector code by Sedge. No game source or third-party JAR is redistributed. Polyphon is required separately.
+

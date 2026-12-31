@@ -1,0 +1,22 @@
+# Songs of Syx mods — Sedge
+
+## District Inspector (V71)
+
+A read-only neighborhood planning tool. Open **Tools (cog) → District Inspector**, then drag a rectangle over the city. The selection tooltip reports staffing, bed capacity, occupied and vacant beds, housing deficit/surplus, and unfinished room count. Release to retain the figures in the tool's panel. Hover the panel for the detailed report, including actual workers and residents grouped by species. Species data is sampled only when the rectangle is released.
+
+A building intersecting the rectangle counts once in full. Requested jobs are the existing workplace's staffing slider (active buildings only); maximum jobs includes installed workplace capacity, even for inactive rooms. Beds are regular homes, not noble chambers. The housing gap is requested jobs minus beds, an area planning indicator rather than the number of homeless residents. It doesn't account for commuting, species restrictions or non-workers. Unfinished buildings are counted separately, never as completed jobs or beds. Their eventual staffing and bed counts are not estimated yet, since the engine establishes capacity on completion and different room types calculate it differently.
+
+### Build
+
+Requires Songs of Syx V71, Polyphon, and Java 21 (JDK or the game's bundled runtime plus Eclipse ECJ). The build is local only; it does not modify your installation, saves, Steam Workshop, or Zomboid repositories.
+
+```powershell
+.\build.ps1
+```
+
+Customize `-Game`, `-Polyphon`, `-JavaHome`, or `-Ecj` as needed. The build creates `dist\DistrictInspector` containing only the mod, and runs independent aggregation tests. For manual installation, after approval and with the game closed, copy the folder into the game's local mod folder, enable Polyphon and District Inspector in the launcher, then restart. Test on a disposable save before using an established city.
+
+### Credits and license
+
+This game mod includes game sources licensed by Gamatron AB under the Game Modding License. No game source or binary is bundled. Uses the public Polyphon API; Polyphon is separately distributed by VizardAlpha. The tool-menu extension pattern is documented by LordApcom's MIT-licensed [Songs of Syx mods](https://github.com/LordApcom/songs-of-syx-mods); no proprietary Polyphon code was inspected.
+
