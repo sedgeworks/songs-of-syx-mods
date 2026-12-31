@@ -19,6 +19,15 @@ public final class TotalsTest {
         equal(t.vacancies(),4); // overstaff elsewhere cannot cancel a vacant job
         t.species("Garthimi",true); t.species("Garthimi",false); t.species("Garthimi",true);
         equal(t.species.get("Garthimi")[0],2); equal(t.species.get("Garthimi")[1],1);
+        for (int i=0;i<20;i++) t.oddJobTile(true,true,false); // one room, many tile orders
+        t.oddJobTile(true,false,false);
+        t.oddJobTile(true,false,true); // queued marker wins over harvest flag
+        t.oddJobTile(false,false,true); // dormant harvest only
+        t.oddJobTile(false,true,false); // unfinished tile without current order
+        equal(t.queuedTasks(),22); equal(t.constructionTasks,20); equal(t.otherTasks,2);
+        equal(t.dormantHarvestTasks,1); equal(t.unfinished,1);
+        equal(t.requested,14); equal(t.employed,15); equal(t.maximum,22);
+        equal(t.vacancies(),4); equal(t.deficit(),0); equal(t.surplus(),1);
         Totals empty=new Totals(); equal(empty.deficit(),0); equal(empty.vacantBeds(),0);
         System.out.println("District Inspector aggregation tests passed.");
     }

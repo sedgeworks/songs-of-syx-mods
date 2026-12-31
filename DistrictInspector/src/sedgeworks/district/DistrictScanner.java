@@ -16,9 +16,16 @@ final class DistrictScanner {
         Totals result = new Totals();
         for (COORDINATE tile : selection.body()) {
             if (!SETT.IN_BOUNDS(tile.x(), tile.y()) || !selection.is(tile)) continue;
-            Room room = SETT.ROOMS().map.get(tile.x(), tile.y());
+            // Read the marker predicate only: getter.get can delete stale game jobs.
+            // Count selected tiles independently of whole-room deduplication.
+            int x = tile.x(), y = tile.y();
+            boolean unfinished = SETT.ROOMS().construction.isser.is(x, y);
+            boolean queued = SETT.JOBS().getter.is(x, y);
+            boolean dormantHarvest = !queued && SETT.TERRAIN().GROWABLES.get(0).job.is(x,y);
+            result.oddJobTile(queued, unfinished, dormantHarvest);
+            Room room = SETT.ROOMS().map.get(x, y);
             if (room == null || !result.visit(room.index())) continue;
-            if (SETT.ROOMS().construction.isser.is(tile.x(), tile.y())) {
+            if (unfinished) {
                 result.unfinished++;
                 continue;
             }

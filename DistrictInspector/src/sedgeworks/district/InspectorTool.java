@@ -151,10 +151,10 @@ final class InspectorTool extends PlacableMulti {
         box.title("District Inspector"); box.NL();
         box.textLL("Tiles: "+s.dimensions()); box.NL();
         box.textLL(s.distance()); box.NL();
-        box.textLL("Jobs (now / target / max): "+s.jobs()); box.NL();
+        box.textLL("Room jobs (now / target / max): "+s.jobs()); box.NL();
         box.textLL("Beds (used / total): "+s.beds()); box.NL();
         box.add(s.shortage() ? box.text().errorify().add(s.bedInfo()) : box.text().add(s.bedInfo())); box.NL();
-        box.textSL("Open jobs: "+t.vacancies()+" | Unfinished: "+t.unfinished); box.NL();
+        box.textSL("Vacancies: "+t.vacancies()+" | Odd-job tiles: "+t.queuedTasks()); box.NL();
     }
     private static void row(GBox box, String label, int value) {
         box.textLL(label); box.tab(6); box.add(box.text().add(value)); box.NL();
@@ -173,7 +173,7 @@ final class InspectorTool extends PlacableMulti {
             box.textSL("Distance is between tile centers, not a walking route."); box.NL();
             box.sep();
         }
-        row(box, "Current employees", t.employed);
+        box.textLL("Permanent room jobs"); box.NL();
         row(box, "Requested jobs", t.requested);
         row(box, "Maximum jobs", t.maximum);
         row(box, "Job vacancies", t.vacancies());
@@ -183,6 +183,12 @@ final class InspectorTool extends PlacableMulti {
         row(box, "Vacant beds", t.vacantBeds());
         if (t.deficit() > 0) row(box, "Additional beds needed", t.deficit());
         else row(box, "Beds above requested jobs", t.surplus());
+        box.sep();
+        box.textLL("Odd jobs (tile orders, not workers)"); box.NL();
+        row(box, "Queued task tiles", t.queuedTasks());
+        row(box, "  In unfinished rooms", t.constructionTasks);
+        row(box, "  Other tile orders", t.otherTasks);
+        row(box, "Dormant harvest markers", t.dormantHarvestTasks);
         row(box, "Unfinished rooms", t.unfinished);
         if (!t.species.isEmpty()) {
             box.sep(); box.textLL("Species: workers / residents"); box.NL();
