@@ -2,6 +2,7 @@ package sedgeworks.district;
 
 import init.constant.C;
 import init.sprite.SPRITES;
+import init.sprite.UI.UI;
 import settlement.main.ON_TOP_RENDERABLE;
 import snake2d.MButt;
 import snake2d.Renderer;
@@ -10,7 +11,7 @@ import snake2d.util.color.COLOR;
 import snake2d.util.color.ColorImp;
 import snake2d.util.datatypes.AREA;
 import snake2d.util.datatypes.DIR;
-import snake2d.util.gui.GUI_BOX;
+import snake2d.util.gui.Hoverable.HOVERABLE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.sets.ArrayList;
@@ -28,6 +29,7 @@ import view.tool.PlacableMulti;
 
 final class InspectorTool extends PlacableMulti {
     private Totals last;
+    private CompactSummary compact = CompactSummary.of(null,null);
     private DistrictBounds selected;
     private Totals preview;
     private DistrictBounds previewBounds;
@@ -65,68 +67,78 @@ final class InspectorTool extends PlacableMulti {
 
     InspectorTool() {
         super(InspectorHotkey.NAME, InspectorHotkey.DESC, SPRITES.icons().m.citizen);
-        GuiSection stats = new GuiSection() {
-            @Override public void hoverInfoGet(GUI_BOX box) {
-                if (last != null) show((GBox) box, last, selected);
-                else box.text("Drag a rectangle to measure a district.");
-            }
+        CompactSummary.Layout layout = CompactSummary.layout(C.WIDTH());
+        GuiSection stats = new GuiSection();
+        stats.hoverInfoSet("Snapshot of the selected rectangle. Details shows exact totals and species breakdown.");
+        int rowStep = UI.FONT().S.height()+3;
+        addColumn(stats, 0, layout.jobs(), rowStep, "Jobs: now / target / max",
+            () -> compact.jobs(), () -> compact.jobInfo(), () -> false);
+        addColumn(stats, layout.bedsX(), layout.beds(), rowStep, "Beds: used / capacity",
+            () -> compact.beds(), () -> compact.bedInfo(), () -> compact.shortage());
+        addColumn(stats, layout.measurementX(), layout.measurement(), rowStep, "Measurement (tiles)",
+            () -> compact.dimensions(), () -> compact.distance(), () -> false);
+
+        GButt.ButtPanel details = new GButt.ButtPanel("Details") {
+            @Override protected void clickA() { showDetails(this); }
+            @Override protected void renAction() { activeSet(last != null); }
         };
-        stats.addDown(0, new GStat() {
-            @Override public void update(GText text) {
-                if (last == null || selected == null) text.add("Drag to inspect a district");
-                else text.add(selected.width()).add(" x ").add(selected.height()).add(" = ").add(String.valueOf(selected.tileArea())).add(" tiles");
-            }
-        }.increase().r());
-        stats.addDown(3, new GStat() {
-            @Override public void update(GText text) {
-                if (selected == null) text.add("Distance: --");
-                else text.add("Horizontal: ").add(selected.horizontalDelta()).add(" | Vertical: ").add(selected.verticalDelta()).add(" tiles");
-            }
-        }.r());
-        stats.addDown(3, new GStat() {
-            @Override public void update(GText text) {
-                if (selected == null) text.add("Straight-line: --");
-                else text.add("Straight-line: ").add(selected.straightLineText()).add(" tiles");
-            }
-        }.r());
-        stats.addDown(3, new GStat() {
-            @Override public void update(GText text) {
-                if (last == null) text.add("Jobs: --");
-                else text.add("Jobs: ").add(last.employed).add(" / ").add(last.requested).add(" requested | max ").add(last.maximum);
-            }
-        }.r());
-        stats.addDown(3, new GStat() {
-            @Override public void update(GText text) {
-                if (last == null) text.add("Beds: --");
-                else text.add("Beds: ").add(last.residents).add(" / ").add(last.beds).add(" occupied | ").add(last.vacantBeds()).add(" free");
-            }
-        }.r());
-        stats.addDown(3, new GStat() {
-            @Override public void update(GText text) {
-                if (last == null) text.add("Measure before expanding");
-                else {
-                    text.add("Open jobs: ").add(last.vacancies()).add(" | ");
-                    if (last.deficit() > 0) text.errorify().add("Beds needed: ").add(last.deficit());
-                    else text.add("Surplus beds: ").add(last.surplus());
-                }
-            }
-        }.r());
-        stats.addDown(3, new GStat() {
-            @Override public void update(GText text) {
-                if (last == null) text.add("Unfinished rooms: --");
-                else text.add("Unfinished rooms: ").add(last.unfinished).add(" (excluded)");
-            }
-        }.r());
-        stats.addDown(4, new GButt.ButtPanel("Clear selection") {
+        details.setDim(layout.actions(), 26).hoverInfoSet("Expand the exact totals, unfinished rooms, and actual species breakdown.");
+        stats.add(details,layout.actionsX(),0);
+        GButt.ButtPanel clear = new GButt.ButtPanel("Clear") {
             @Override protected void clickA() { clearSelection(); }
             @Override protected void renAction() { activeSet(selected != null); }
-        }.hoverInfoSet("Clear the outline and stats without leaving the inspector."));
-        stats.body().setWidth(420);
+        };
+        clear.setDim(layout.actions(),26).hoverInfoSet("Clear the snapshot and outline while keeping the tool open.");
+        stats.add(clear,layout.actionsX(),29);
         panel = new ArrayList<CLICKABLE>(stats);
+    }
+    private static void addColumn(GuiSection section,int x,int width,int rowStep,String heading,
+                                  java.util.function.Supplier<String> value,
+                                  java.util.function.Supplier<String> footer,
+                                  java.util.function.BooleanSupplier warn) {
+        section.add(summaryLine(width, () -> heading, true, () -> false),x,0);
+        section.add(summaryLine(width, value, false, () -> false),x,rowStep);
+        section.add(summaryLine(width, footer, false, warn),x,2*rowStep);
+    }
+    private static HOVERABLE summaryLine(int width, java.util.function.Supplier<String> value,
+                                         boolean header, java.util.function.BooleanSupplier warn) {
+        GText text = new GText(UI.FONT().S, 128);
+        text.setMaxWidth(width);
+        text.setMultipleLines(false);
+        GStat stat = new GStat(text) {
+            @Override public void update(GText t) {
+                if (header) t.lablify();
+                else if (warn.getAsBoolean()) t.errorify();
+                else t.normalify();
+                t.add(value.get());
+            }
+        };
+        stat.adjust();
+        return new HOVERABLE.HoverableAbs(width,UI.FONT().S.height()) {
+            @Override protected void render(SPRITE_RENDERER r,float ds,boolean isHovered) {
+                stat.render(r,body.x1(),body.x2(),body.y1(),body.y2());
+            }
+        };
+    }
+    private void showDetails(CLICKABLE trigger) {
+        if (last == null) return;
+        try {
+            GBox box = new GBox();
+            show(box,last,selected);
+            GuiSection content = new GuiSection();
+            content.add(box.asRenObj());
+            content.addDownC(4,new GButt.ButtPanel("Close details") {
+                @Override protected void clickA() { VIEW.inters().popup.close(); }
+            });
+            VIEW.inters().popup.show(content,trigger);
+        } catch (RuntimeException | LinkageError ex) {
+            InspectorScript.logFailure(ex);
+        }
     }
     private void clearSelection() {
         selected = null;
         last = null;
+        compact = CompactSummary.of(null,null);
         preview = null;
         previewBounds = null;
         outline.remove();
@@ -150,6 +162,7 @@ final class InspectorTool extends PlacableMulti {
             Totals nextTotals = DistrictScanner.scan(a, true);
             selected = next;
             last = nextTotals;
+            compact = CompactSummary.of(nextTotals,next);
             outline.add();
         } catch (RuntimeException | LinkageError ex) {
             InspectorScript.logFailure(ex);
@@ -170,11 +183,21 @@ final class InspectorTool extends PlacableMulti {
                 previewAt = now;
                 previewBounds = next;
             }
-            show(box, preview, previewBounds);
+            showPreview(box,preview,previewBounds);
         } catch (RuntimeException | LinkageError ex) {
             box.error("District Inspector could not read this area.");
             InspectorScript.logFailure(ex);
         }
+    }
+    private static void showPreview(GBox box, Totals t, DistrictBounds b) {
+        CompactSummary s = CompactSummary.of(t,b);
+        box.title("District Inspector"); box.NL();
+        box.textLL("Tiles: "+s.dimensions()); box.NL();
+        box.textLL(s.distance()); box.NL();
+        box.textLL("Jobs (now / target / max): "+s.jobs()); box.NL();
+        box.textLL("Beds (used / total): "+s.beds()); box.NL();
+        box.add(s.shortage() ? box.text().errorify().add(s.bedInfo()) : box.text().add(s.bedInfo())); box.NL();
+        box.textSL("Open jobs: "+t.vacancies()+" | Unfinished: "+t.unfinished); box.NL();
     }
     private static void row(GBox box, String label, int value) {
         box.textLL(label); box.tab(6); box.add(box.text().add(value)); box.NL();

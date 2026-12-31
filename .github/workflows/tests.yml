@@ -26,9 +26,10 @@ jobs:
           javac --release 21 -encoding UTF-8 -d build/ci \
             DistrictInspector/src/sedgeworks/district/Totals.java \
             DistrictInspector/src/sedgeworks/district/DistrictBounds.java \
-            tests/TotalsTest.java tests/BoundsTest.java
+            DistrictInspector/src/sedgeworks/district/CompactSummary.java tests/TotalsTest.java tests/BoundsTest.java tests/CompactSummaryTest.java
       - name: Test district aggregation and tile measurements
         run: |
           java -cp build/ci sedgeworks.district.TotalsTest
           java -cp build/ci sedgeworks.district.BoundsTest
+          java -cp build/ci sedgeworks.district.CompactSummaryTest
 
