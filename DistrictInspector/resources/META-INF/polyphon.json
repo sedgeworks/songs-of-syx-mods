@@ -1,2 +1,2 @@
-{"requiresEngine":">=0.2.0","package":"sedgeworks.district","mixins":["ToolsMenuHook"]}
+{"requiresEngine":">=0.2.0","package":"sedgeworks.district","mixins":["ToolsMenuHook","HotkeySettingsHook"]}
 

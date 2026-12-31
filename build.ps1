@@ -23,9 +23,11 @@ function Compile([string[]]$Arguments) {
 }
 $src = Get-ChildItem -LiteralPath "$root\DistrictInspector\src" -Recurse -Filter '*.java' | ForEach-Object FullName
 Compile (@('-cp',"$gameJar;$Polyphon",'-d',$classes) + $src)
-Compile @('-cp',$classes,'-d',$testClasses,"$root\tests\TotalsTest.java")
+Compile @('-cp',$classes,'-d',$testClasses,"$root\tests\TotalsTest.java","$root\tests\BoundsTest.java")
 & $java -cp "$testClasses;$classes" sedgeworks.district.TotalsTest
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+& $java -cp "$testClasses;$classes" sedgeworks.district.BoundsTest
+if ($LASTEXITCODE -ne 0) { throw 'Bounds tests failed' }
 Copy-Item -LiteralPath "$root\DistrictInspector\resources\META-INF" -Destination $classes -Recurse
 Copy-Item -LiteralPath "$root\DistrictInspector\_Info.txt","$root\DistrictInspector\NOTICE.txt" -Destination $dist -Force
 Add-Type -AssemblyName System.IO.Compression.FileSystem

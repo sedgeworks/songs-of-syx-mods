@@ -5,7 +5,7 @@ import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.gui.renderable.RENDEROBJ;
 import util.gui.misc.GButt;
-import view.main.VIEW;
+
 import vizardalpha.polyphon.api.At;
 import vizardalpha.polyphon.api.Inject;
 import vizardalpha.polyphon.api.Mixin;
@@ -26,8 +26,8 @@ public final class ToolsMenuHook {
             if (left == Integer.MAX_VALUE) return;
             GButt.ButtPanel inspector = new GButt.ButtPanel("District Inspector") {
                 @Override protected void clickA() {
-                    VIEW.inters().popup.close();
-                    VIEW.s().tools.place(new InspectorTool());
+                    InspectorHotkey.OPEN.exe();
+
                 }
                 @Override public void hoverInfoGet(GUI_BOX box) {
                     box.text("Inspect jobs and housing in a rectangle. Read only.");
@@ -36,7 +36,7 @@ public final class ToolsMenuHook {
             inspector.icon(SPRITES.icons().m.citizen);
             inspector.setDim(350, 44);
             inspector.body().moveX1(left).moveY1(bottom);
-            grid.add(inspector);
+            grid.add(InspectorHotkey.wrap(inspector));
             grid.body().incrH(8);
             installedMenu = panel;
         } catch (RuntimeException | LinkageError ex) {
