@@ -25,6 +25,7 @@ import view.tool.PlacableMulti;
 
 final class InspectorTool extends PlacableMulti {
     private Totals last;
+    private DistrictSidebar sidebar;
     private DistrictBounds selected;
     private Totals preview;
     private DistrictBounds previewBounds;
@@ -63,13 +64,13 @@ final class InspectorTool extends PlacableMulti {
     InspectorTool() {
         super(InspectorHotkey.NAME, InspectorHotkey.DESC, SPRITES.icons().m.citizen);
         GuiSection controls = new GuiSection();
-        controls.hoverInfoSet("Drag a rectangle to inspect it. Open Details after releasing.");
+        controls.hoverInfoSet("Drag a rectangle to inspect it. Details opens automatically on release.");
         final int buttonWidth = 86, buttonHeight = 26, gap = 4;
         GButt.ButtPanel details = new GButt.ButtPanel("Details") {
-            @Override protected void clickA() { showDetails(this); }
+            @Override protected void clickA() { showDetails(); }
             @Override protected void renAction() { activeSet(last != null); }
         };
-        details.setDim(buttonWidth,buttonHeight).hoverInfoSet("Expand the exact totals, unfinished rooms, and actual species breakdown.");
+        details.setDim(buttonWidth,buttonHeight).hoverInfoSet("Open the district side panel.");
         controls.add(details,0,0);
         GButt.ButtPanel clear = new GButt.ButtPanel("Clear") {
             @Override protected void clickA() { clearSelection(); }
@@ -79,22 +80,28 @@ final class InspectorTool extends PlacableMulti {
         controls.add(clear,buttonWidth+gap,0);
         panel = new ArrayList<CLICKABLE>(controls);
     }
-    private void showDetails(CLICKABLE trigger) {
-        if (last == null) return;
+    private void showDetails() {
+        if (last == null || selected == null) return;
         try {
-            GBox box = new GBox();
-            show(box,last,selected);
-            GuiSection content = new GuiSection();
-            content.add(box.asRenObj());
-            content.addDownC(4,new GButt.ButtPanel("Close details") {
-                @Override protected void clickA() { VIEW.inters().popup.close(); }
-            });
-            VIEW.inters().popup.show(content,trigger);
+            if (sidebar != null) VIEW.s().panels.remove(sidebar);
+            sidebar = new DistrictSidebar(last,selected,this::refreshSelection,this::clearSelection);
+            VIEW.s().panels.add(sidebar,true);
+        } catch (RuntimeException | LinkageError ex) {
+            InspectorScript.logFailure(ex);
+        }
+    }
+    private void refreshSelection() {
+        if (selected == null) return;
+        try {
+            last = DistrictScanner.scan(selected,true);
+            showDetails();
         } catch (RuntimeException | LinkageError ex) {
             InspectorScript.logFailure(ex);
         }
     }
     private void clearSelection() {
+        if (sidebar != null) VIEW.s().panels.remove(sidebar);
+        sidebar = null;
         selected = null;
         last = null;
         preview = null;
@@ -120,6 +127,7 @@ final class InspectorTool extends PlacableMulti {
             Totals nextTotals = DistrictScanner.scan(a, true);
             selected = next;
             last = nextTotals;
+            showDetails();
             outline.add();
         } catch (RuntimeException | LinkageError ex) {
             InspectorScript.logFailure(ex);
@@ -151,52 +159,9 @@ final class InspectorTool extends PlacableMulti {
         box.title("District Inspector"); box.NL();
         box.textLL("Tiles: "+s.dimensions()); box.NL();
         box.textLL(s.distance()); box.NL();
-        box.textLL("Room jobs (now / target / max): "+s.jobs()); box.NL();
+        box.textLL("Room jobs (now / target): "+t.employed+" / "+t.requested); box.NL();
         box.textLL("Beds (used / total): "+s.beds()); box.NL();
         box.add(s.shortage() ? box.text().errorify().add(s.bedInfo()) : box.text().add(s.bedInfo())); box.NL();
         box.textSL("Vacancies: "+t.vacancies()+" | Odd-job tiles: "+t.queuedTasks()); box.NL();
     }
-    private static void row(GBox box, String label, int value) {
-        box.textLL(label); box.tab(6); box.add(box.text().add(value)); box.NL();
-    }
-    static void show(GBox box, Totals t, DistrictBounds b) {
-        box.title("District Inspector"); box.NL();
-        if (b != null) {
-            box.textLL("Selected dimensions"); box.tab(6);
-            box.add(box.text().add(b.width()).add(" x ").add(b.height())); box.NL();
-            box.textLL("Selected tile area"); box.tab(6);
-            box.add(box.text().add(String.valueOf(b.tileArea()))); box.NL();
-            row(box, "Horizontal distance (tiles)", b.horizontalDelta());
-            row(box, "Vertical distance (tiles)", b.verticalDelta());
-            box.textLL("Straight-line distance"); box.tab(6);
-            box.add(box.text().add(b.straightLineText()).add(" tiles")); box.NL();
-            box.textSL("Distance is between tile centers, not a walking route."); box.NL();
-            box.sep();
-        }
-        box.textLL("Permanent room jobs"); box.NL();
-        row(box, "Requested jobs", t.requested);
-        row(box, "Maximum jobs", t.maximum);
-        row(box, "Job vacancies", t.vacancies());
-        box.sep();
-        row(box, "Housing capacity", t.beds);
-        row(box, "Occupied beds", t.residents);
-        row(box, "Vacant beds", t.vacantBeds());
-        if (t.deficit() > 0) row(box, "Additional beds needed", t.deficit());
-        else row(box, "Beds above requested jobs", t.surplus());
-        box.sep();
-        box.textLL("Odd jobs (tile orders, not workers)"); box.NL();
-        row(box, "Queued task tiles", t.queuedTasks());
-        row(box, "  In unfinished rooms", t.constructionTasks);
-        row(box, "  Other tile orders", t.otherTasks);
-        row(box, "Dormant harvest markers", t.dormantHarvestTasks);
-        row(box, "Unfinished rooms", t.unfinished);
-        if (!t.species.isEmpty()) {
-            box.sep(); box.textLL("Species: workers / residents"); box.NL();
-            for (var entry : t.species.entrySet()) {
-                box.textLL(entry.getKey()); box.tab(6);
-                box.add(box.text().add(entry.getValue()[0]).add(" / ").add(entry.getValue()[1])); box.NL();
-            }
-        }
-    }
 }
-

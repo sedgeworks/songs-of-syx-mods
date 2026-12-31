@@ -29,6 +29,15 @@ public final class TotalsTest {
         equal(t.requested,14); equal(t.employed,15); equal(t.maximum,22);
         equal(t.vacancies(),4); equal(t.deficit(),0); equal(t.surplus(),1);
         Totals empty=new Totals(); equal(empty.deficit(),0); equal(empty.vacantBeds(),0);
+        Totals grouped = new Totals();
+        grouped.industry("warehouse", "Warehouse", 12, 14, 200);
+        grouped.industry("warehouse", "Warehouse", 4, 2, 40);
+        grouped.industry("fishery", "Fishery", 4, 10, 14);
+        equal(grouped.industries().size(),2); equal(grouped.industries().get(0).vacancies,6);
+        var warehouse = grouped.industries().get(1);
+        equal(warehouse.rooms,2); equal(warehouse.employed,16); equal(warehouse.requested,16);
+        equal(warehouse.maximum,240); equal(warehouse.vacancies,2);
+        equal(grouped.employed,20); equal(grouped.requested,26); equal(grouped.vacancies(),8);
         System.out.println("District Inspector aggregation tests passed.");
     }
 }

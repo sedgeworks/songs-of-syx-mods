@@ -8,17 +8,22 @@ import settlement.room.main.RoomInstance;
 import settlement.room.home.house.HomeInstance;
 import settlement.room.main.employment.RoomEmploymentIns;
 import snake2d.util.datatypes.AREA;
-import snake2d.util.datatypes.COORDINATE;
 
 final class DistrictScanner {
     static Totals scan(AREA selection) { return scan(selection, false); }
     static Totals scan(AREA selection, boolean species) {
+        var b = selection.body();
+        return scan(new DistrictBounds(b.x1(), b.y1(), b.x2(), b.y2()), selection, species);
+    }
+    static Totals scan(DistrictBounds bounds, boolean species) {
+        return scan(bounds, null, species);
+    }
+    private static Totals scan(DistrictBounds bounds, AREA selection, boolean species) {
         Totals result = new Totals();
-        for (COORDINATE tile : selection.body()) {
-            if (!SETT.IN_BOUNDS(tile.x(), tile.y()) || !selection.is(tile)) continue;
+        for (int y=bounds.y1(); y<bounds.y2(); y++) for (int x=bounds.x1(); x<bounds.x2(); x++) {
+            if (!SETT.IN_BOUNDS(x,y) || (selection != null && !selection.is(x,y))) continue;
             // Read the marker predicate only: getter.get can delete stale game jobs.
             // Count selected tiles independently of whole-room deduplication.
-            int x = tile.x(), y = tile.y();
             boolean unfinished = SETT.ROOMS().construction.isser.is(x, y);
             boolean queued = SETT.JOBS().getter.is(x, y);
             boolean dormantHarvest = !queued && SETT.TERRAIN().GROWABLES.get(0).job.is(x,y);
@@ -38,7 +43,8 @@ final class DistrictScanner {
             }
             if (room instanceof RoomInstance workplace && workplace.blueprintI().employment() != null) {
                 RoomEmploymentIns employees = workplace.employees();
-                result.work(employees.employed(), employees.needed(), employees.max());
+                if (species) result.industry(String.valueOf(workplace.blueprintI().index()), String.valueOf(workplace.blueprintI().info.names), employees.employed(), employees.needed(), employees.max());
+                else result.work(employees.employed(), employees.needed(), employees.max());
             }
         }
         if (species) for (ENTITY entity : SETT.ENTITIES().getAllEnts()) {

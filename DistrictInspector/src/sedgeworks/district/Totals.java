@@ -14,6 +14,25 @@ final class Totals {
         } else if (dormantHarvest) dormantHarvestTasks++;
     }
     int queuedTasks() { return constructionTasks + otherTasks; }
+    static final class Industry {
+        final String name;
+        int rooms, employed, requested, maximum, vacancies;
+        Industry(String name) { this.name = name; }
+    }
+    private final Map<String, Industry> industries = new TreeMap<>();
+    void industry(String key, String name, int actual, int wanted, int capacity) {
+        Industry i = industries.computeIfAbsent(key, k -> new Industry(name));
+        i.rooms++; i.employed += actual; i.requested += wanted; i.maximum += capacity;
+        i.vacancies += Math.max(0, wanted-actual);
+        work(actual, wanted, capacity);
+    }
+    java.util.List<Industry> industries() {
+        var list = new java.util.ArrayList<>(industries.values());
+        list.sort(java.util.Comparator.comparingInt((Industry i) -> i.vacancies).reversed()
+            .thenComparing(java.util.Comparator.comparingInt((Industry i) -> i.requested).reversed())
+            .thenComparing(i -> i.name));
+        return list;
+    }
     final Map<String, int[]> species = new TreeMap<>();
     boolean includes(int id) { return seen.contains(id); }
     void species(String name, boolean employee) { species.computeIfAbsent(name, k -> new int[2])[employee ? 0 : 1]++; }
