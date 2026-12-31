@@ -29,20 +29,38 @@ final class DistrictSidebar extends ISidePanel {
         actions.add(cell("Selection snapshot",170,false,false),225,4);
         section.add(actions,0,0);
 
-        heading("Workforce");
+        heading("Current district");
         pair("Employed / staffing target", t.employed+" / "+t.requested, false);
         pair("Open permanent positions", Integer.toString(t.vacancies()),t.vacancies()>0);
         pair("Housing capacity / occupied", t.beds+" / "+t.residents,false);
         pair(t.deficit()>0?"Additional beds needed":"Beds above staffing target",
             Integer.toString(t.deficit()>0?t.deficit():t.surplus()),t.deficit()>0);
         heading("Industry / room type");
-        table("Type", "Now", "Target", "Open", "Max", false);
+        table("Type", "Now", "Target", "Open", "Max capacity", false);
         for (Totals.Industry industry : t.industries()) {
             table(industry.name+" ("+industry.rooms+")", String.valueOf(industry.employed),
                 String.valueOf(industry.requested), String.valueOf(industry.vacancies),
                 String.valueOf(industry.maximum),industry.vacancies>0);
         }
         if (t.industries().isEmpty()) pair("No completed workplaces","",false);
+        heading("Projected district (after completion)");
+        pair("Unfinished rooms",String.valueOf(t.unfinished),false);
+        pair("New estimated staff",estimate(t.plannedJobs,t.unknownJobRooms),false);
+        pair("New planned beds",known(t.plannedBeds,t.unknownBedRooms),false);
+        pair("Future staffing target",estimate(t.projectedTarget(),t.unknownJobRooms),false);
+        pair("Future housing capacity",known(t.projectedBeds(),t.unknownBedRooms),false);
+        if (!t.projectionComplete()) pair("Unknown job / bed plans",t.unknownJobRooms+" / "+t.unknownBedRooms,true);
+        if (t.projectionComplete()) pair(t.projectedBalance()<0?"Estimated beds needed":"Estimated bed surplus",
+            "~"+Math.abs(t.projectedBalance()),t.projectedBalance()<0);
+        else pair("Estimated bed gap","Unknown",true);
+        for (var p : t.planned.values()) {
+            GuiSection row = new GuiSection();
+            row.add(cell(p.name+" ("+p.rooms+")",180,false,false),0,0);
+            row.add(cell("Jobs "+estimate(p.jobs,p.jobUnknown),110,false,false),180,0);
+            row.add(cell("Beds "+known(p.beds,p.bedUnknown),110,false,false),290,0);
+            row.hoverInfoSet(p.name+" | Planned rooms: "+p.rooms+" | Staffing estimate from "+p.samples+" active same-type rooms (target per tile); unknown if no comparable room. Planned beds use base layout.");
+            rows.add(row);
+        }
         heading("Housing");
         pair("Housing capacity",String.valueOf(t.beds),false);
         pair("Occupied / vacant beds",t.residents+" / "+t.vacantBeds(),false);
@@ -67,6 +85,12 @@ final class DistrictSidebar extends ISidePanel {
         scroll.init();
     }
 
+    private static String estimate(int known, int unknown) {
+        return unknown>0 && known==0 ? "Unknown" : "~"+known+(unknown>0?" + ?":"");
+    }
+    private static String known(int known, int unknown) {
+        return unknown>0 && known==0 ? "Unknown" : known+(unknown>0?" + ?":"");
+    }
     private void heading(String title) {
         GuiSection row = new GuiSection();
         row.add(cell(title,WIDTH,true,false),0,0);
@@ -80,11 +104,11 @@ final class DistrictSidebar extends ISidePanel {
     }
     private void table(String name,String now,String target,String open,String max,boolean warn) {
         GuiSection row = new GuiSection();
-        row.add(cell(name,176,false,false),0,0);
-        row.add(cell(now,52,false,false),176,0);
-        row.add(cell(target,60,false,false),228,0);
-        row.add(cell(open,56,false,warn),288,0);
-        row.add(cell(max,56,false,false),344,0);
+        row.add(cell(name,220,false,false),0,0);
+        row.add(cell(now,60,false,false),220,0);
+        row.add(cell(target,60,false,false),280,0);
+        row.add(cell(open,60,false,warn),340,0);
+
         row.hoverInfoSet(name+" | Now: "+now+" | Target: "+target+" | Open: "+open+" | Theoretical max: "+max);
         rows.add(row);
     }

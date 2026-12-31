@@ -33,6 +33,29 @@ final class Totals {
             .thenComparing(i -> i.name));
         return list;
     }
+    static final class Planned {
+        final String name;
+        int rooms, jobs, beds, jobUnknown, bedUnknown, samples;
+        Planned(String name) { this.name = name; }
+    }
+    final Map<String, Planned> planned = new TreeMap<>();
+    int plannedJobs, plannedBeds, unknownJobRooms, unknownBedRooms;
+    void plan(String key, String name, Integer jobs, Integer capacity, int samples) {
+        Planned p = planned.computeIfAbsent(key, k -> new Planned(name));
+        p.rooms++; p.samples = Math.max(p.samples, samples);
+        if (jobs == null) { unknownJobRooms++; p.jobUnknown++; }
+        else { plannedJobs += jobs; p.jobs += jobs; }
+        if (capacity == null) { unknownBedRooms++; p.bedUnknown++; }
+        else { plannedBeds += capacity; p.beds += capacity; }
+    }
+    static Integer estimateTarget(int area, long sampleArea, long sampleTarget, int samples) {
+        if (area <= 0 || sampleArea <= 0 || samples <= 0) return null;
+        return (int)Math.min(Integer.MAX_VALUE, Math.round((double)area*sampleTarget/sampleArea));
+    }
+    int projectedTarget() { return requested + plannedJobs; }
+    int projectedBeds() { return beds + plannedBeds; }
+    boolean projectionComplete() { return unknownJobRooms == 0 && unknownBedRooms == 0; }
+    int projectedBalance() { return projectedBeds()-projectedTarget(); }
     final Map<String, int[]> species = new TreeMap<>();
     boolean includes(int id) { return seen.contains(id); }
     void species(String name, boolean employee) { species.computeIfAbsent(name, k -> new int[2])[employee ? 0 : 1]++; }

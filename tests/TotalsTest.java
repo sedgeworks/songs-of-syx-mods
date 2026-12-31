@@ -38,6 +38,19 @@ public final class TotalsTest {
         equal(warehouse.rooms,2); equal(warehouse.employed,16); equal(warehouse.requested,16);
         equal(warehouse.maximum,240); equal(warehouse.vacancies,2);
         equal(grouped.employed,20); equal(grouped.requested,26); equal(grouped.vacancies(),8);
+        equal(Totals.estimateTarget(50,100,20,2),10);
+        if (Totals.estimateTarget(50,0,0,0)!=null) throw new AssertionError("No comparables must be unknown");
+        grouped.home(20,12);
+        grouped.plan("fishery","Fishery",10,0,2);
+        grouped.plan("home","Home",0,5,0);
+        equal(grouped.projectedTarget(),36); equal(grouped.projectedBeds(),25);
+        equal(grouped.projectedBalance(),-11);
+        if (!grouped.projectionComplete()) throw new AssertionError("Complete projection expected");
+        grouped.plan("new","New",null,0,0);
+        grouped.plan("unknown home","Home",0,null,0);
+        if (grouped.projectionComplete()) throw new AssertionError("Unknown projections must stay unknown");
+        equal(grouped.unknownJobRooms,1); equal(grouped.unknownBedRooms,1);
+        equal(grouped.requested,26); equal(grouped.beds,20); equal(grouped.deficit(),6);
         System.out.println("District Inspector aggregation tests passed.");
     }
 }
