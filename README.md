@@ -16,6 +16,10 @@ Requires Songs of Syx V71, Polyphon, and Java 21 (JDK or the game's bundled runt
 
 Customize `-Game`, `-Polyphon`, `-JavaHome`, or `-Ecj` as needed. The build creates `dist\DistrictInspector` containing only the mod, and runs independent aggregation tests. For manual installation, after approval and with the game closed, copy the folder into the game's local mod folder, enable Polyphon and District Inspector in the launcher, then restart. Test on a disposable save before using an established city.
 
+### Continuous integration
+
+GitHub-hosted Ubuntu runners execute the dependency-free district aggregation and geometric measurement tests on every push and pull request. Full mod compilation and in-game tests remain local because the installed Songs of Syx and Polyphon JARs are not distributed in this repository. No Steam publication or deployment runs automatically.
+
 ### Credits and license
 
 This game mod includes game sources licensed by Gamatron AB under the Game Modding License. No game source or binary is bundled. Uses the public Polyphon API; Polyphon is separately distributed by VizardAlpha. The tool-menu extension pattern is documented by LordApcom's MIT-licensed [Songs of Syx mods](https://github.com/LordApcom/songs-of-syx-mods); no proprietary Polyphon code was inspected.

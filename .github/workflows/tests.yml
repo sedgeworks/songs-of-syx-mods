@@ -1,0 +1,34 @@
+name: District Inspector tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile dependency-free tests
+        run: |
+          mkdir -p build/ci
+          javac --release 21 -encoding UTF-8 -d build/ci \
+            DistrictInspector/src/sedgeworks/district/Totals.java \
+            DistrictInspector/src/sedgeworks/district/DistrictBounds.java \
+            tests/TotalsTest.java tests/BoundsTest.java
+      - name: Test district aggregation and tile measurements
+        run: |
+          java -cp build/ci sedgeworks.district.TotalsTest
+          java -cp build/ci sedgeworks.district.BoundsTest
+
