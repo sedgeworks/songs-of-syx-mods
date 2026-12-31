@@ -2,8 +2,17 @@ package sedgeworks.district;
 
 /** A selection's immutable tile bounds, with exclusive right/bottom edges. */
 record DistrictBounds(int x1, int y1, int x2, int y2) {
+    /** Convert both drag endpoints (included tiles), even for a reverse drag. */
+    static DistrictBounds fromEndpoints(int ax,int ay,int bx,int by) {
+        return new DistrictBounds(Math.min(ax,bx),Math.min(ay,by),Math.max(ax,bx)+1,Math.max(ay,by)+1);
+    }
     int width() { return Math.max(0, x2-x1); }
     int height() { return Math.max(0, y2-y1); }
+    long tileArea() { return (long) width()*height(); }
+    int horizontalDelta() { return Math.max(0,width()-1); }
+    int verticalDelta() { return Math.max(0,height()-1); }
+    double straightLine() { return Math.hypot(horizontalDelta(),verticalDelta()); }
+    String straightLineText() { return String.format(java.util.Locale.ROOT,"%.2f",straightLine()); }
     boolean empty() { return width()==0 || height()==0; }
     boolean contains(int x, int y) { return x>=x1 && x<x2 && y>=y1 && y<y2; }
     @FunctionalInterface interface TileConsumer { void accept(int x, int y); }

@@ -67,16 +67,28 @@ final class InspectorTool extends PlacableMulti {
         super(InspectorHotkey.NAME, InspectorHotkey.DESC, SPRITES.icons().m.citizen);
         GuiSection stats = new GuiSection() {
             @Override public void hoverInfoGet(GUI_BOX box) {
-                if (last != null) show((GBox) box, last);
+                if (last != null) show((GBox) box, last, selected);
                 else box.text("Drag a rectangle to measure a district.");
             }
         };
         stats.addDown(0, new GStat() {
             @Override public void update(GText text) {
                 if (last == null || selected == null) text.add("Drag to inspect a district");
-                else text.add("Selected ").add(selected.width()).add(" x ").add(selected.height()).add(" tiles");
+                else text.add(selected.width()).add(" x ").add(selected.height()).add(" = ").add(String.valueOf(selected.tileArea())).add(" tiles");
             }
         }.increase().r());
+        stats.addDown(3, new GStat() {
+            @Override public void update(GText text) {
+                if (selected == null) text.add("Distance: --");
+                else text.add("Horizontal: ").add(selected.horizontalDelta()).add(" | Vertical: ").add(selected.verticalDelta()).add(" tiles");
+            }
+        }.r());
+        stats.addDown(3, new GStat() {
+            @Override public void update(GText text) {
+                if (selected == null) text.add("Straight-line: --");
+                else text.add("Straight-line: ").add(selected.straightLineText()).add(" tiles");
+            }
+        }.r());
         stats.addDown(3, new GStat() {
             @Override public void update(GText text) {
                 if (last == null) text.add("Jobs: --");
@@ -120,7 +132,8 @@ final class InspectorTool extends PlacableMulti {
         outline.remove();
     }
     private static DistrictBounds bounds(AREA a) {
-        return new DistrictBounds(a.body().x1(),a.body().y1(),a.body().x2(),a.body().y2());
+        DistrictBounds b = new DistrictBounds(a.body().x1(),a.body().y1(),a.body().x2(),a.body().y2());
+        return b.empty() ? b : DistrictBounds.fromEndpoints(b.x1(),b.y1(),b.x2()-1,b.y2()-1);
     }
     @Override public boolean canBePlacedAs(PLACER_TYPE type) { return type == PLACER_TYPE.SQUARE; }
     @Override public CharSequence isPlacable(int x, int y, AREA a, PLACER_TYPE type) { return null; }
@@ -157,7 +170,7 @@ final class InspectorTool extends PlacableMulti {
                 previewAt = now;
                 previewBounds = next;
             }
-            show(box, preview);
+            show(box, preview, previewBounds);
         } catch (RuntimeException | LinkageError ex) {
             box.error("District Inspector could not read this area.");
             InspectorScript.logFailure(ex);
@@ -166,8 +179,20 @@ final class InspectorTool extends PlacableMulti {
     private static void row(GBox box, String label, int value) {
         box.textLL(label); box.tab(6); box.add(box.text().add(value)); box.NL();
     }
-    static void show(GBox box, Totals t) {
+    static void show(GBox box, Totals t, DistrictBounds b) {
         box.title("District Inspector"); box.NL();
+        if (b != null) {
+            box.textLL("Selected dimensions"); box.tab(6);
+            box.add(box.text().add(b.width()).add(" x ").add(b.height())); box.NL();
+            box.textLL("Selected tile area"); box.tab(6);
+            box.add(box.text().add(String.valueOf(b.tileArea()))); box.NL();
+            row(box, "Horizontal distance (tiles)", b.horizontalDelta());
+            row(box, "Vertical distance (tiles)", b.verticalDelta());
+            box.textLL("Straight-line distance"); box.tab(6);
+            box.add(box.text().add(b.straightLineText()).add(" tiles")); box.NL();
+            box.textSL("Distance is between tile centers, not a walking route."); box.NL();
+            box.sep();
+        }
         row(box, "Current employees", t.employed);
         row(box, "Requested jobs", t.requested);
         row(box, "Maximum jobs", t.maximum);
