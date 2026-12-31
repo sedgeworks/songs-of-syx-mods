@@ -2,7 +2,6 @@ package sedgeworks.district;
 
 import init.constant.C;
 import init.sprite.SPRITES;
-import init.sprite.UI.UI;
 import settlement.main.ON_TOP_RENDERABLE;
 import snake2d.MButt;
 import snake2d.Renderer;
@@ -11,15 +10,12 @@ import snake2d.util.color.COLOR;
 import snake2d.util.color.ColorImp;
 import snake2d.util.datatypes.AREA;
 import snake2d.util.datatypes.DIR;
-import snake2d.util.gui.Hoverable.HOVERABLE;
 import snake2d.util.gui.GuiSection;
 import snake2d.util.gui.clickable.CLICKABLE;
 import snake2d.util.sets.ArrayList;
 import snake2d.util.sets.LIST;
 import util.gui.misc.GBox;
 import util.gui.misc.GButt;
-import util.gui.misc.GStat;
-import util.gui.misc.GText;
 import util.rendering.RenderData;
 import util.rendering.ShadowBatch;
 import view.main.VIEW;
@@ -29,7 +25,6 @@ import view.tool.PlacableMulti;
 
 final class InspectorTool extends PlacableMulti {
     private Totals last;
-    private CompactSummary compact = CompactSummary.of(null,null);
     private DistrictBounds selected;
     private Totals preview;
     private DistrictBounds previewBounds;
@@ -67,58 +62,22 @@ final class InspectorTool extends PlacableMulti {
 
     InspectorTool() {
         super(InspectorHotkey.NAME, InspectorHotkey.DESC, SPRITES.icons().m.citizen);
-        CompactSummary.Layout layout = CompactSummary.layout(C.WIDTH());
-        GuiSection stats = new GuiSection();
-        stats.hoverInfoSet("Snapshot of the selected rectangle. Details shows exact totals and species breakdown.");
-        int rowStep = UI.FONT().S.height()+3;
-        addColumn(stats, 0, layout.jobs(), rowStep, "Jobs: now / target / max",
-            () -> compact.jobs(), () -> compact.jobInfo(), () -> false);
-        addColumn(stats, layout.bedsX(), layout.beds(), rowStep, "Beds: used / capacity",
-            () -> compact.beds(), () -> compact.bedInfo(), () -> compact.shortage());
-        addColumn(stats, layout.measurementX(), layout.measurement(), rowStep, "Measurement (tiles)",
-            () -> compact.dimensions(), () -> compact.distance(), () -> false);
-
+        GuiSection controls = new GuiSection();
+        controls.hoverInfoSet("Drag a rectangle to inspect it. Open Details after releasing.");
+        final int buttonWidth = 86, buttonHeight = 26, gap = 4;
         GButt.ButtPanel details = new GButt.ButtPanel("Details") {
             @Override protected void clickA() { showDetails(this); }
             @Override protected void renAction() { activeSet(last != null); }
         };
-        details.setDim(layout.actions(), 26).hoverInfoSet("Expand the exact totals, unfinished rooms, and actual species breakdown.");
-        stats.add(details,layout.actionsX(),0);
+        details.setDim(buttonWidth,buttonHeight).hoverInfoSet("Expand the exact totals, unfinished rooms, and actual species breakdown.");
+        controls.add(details,0,0);
         GButt.ButtPanel clear = new GButt.ButtPanel("Clear") {
             @Override protected void clickA() { clearSelection(); }
             @Override protected void renAction() { activeSet(selected != null); }
         };
-        clear.setDim(layout.actions(),26).hoverInfoSet("Clear the snapshot and outline while keeping the tool open.");
-        stats.add(clear,layout.actionsX(),29);
-        panel = new ArrayList<CLICKABLE>(stats);
-    }
-    private static void addColumn(GuiSection section,int x,int width,int rowStep,String heading,
-                                  java.util.function.Supplier<String> value,
-                                  java.util.function.Supplier<String> footer,
-                                  java.util.function.BooleanSupplier warn) {
-        section.add(summaryLine(width, () -> heading, true, () -> false),x,0);
-        section.add(summaryLine(width, value, false, () -> false),x,rowStep);
-        section.add(summaryLine(width, footer, false, warn),x,2*rowStep);
-    }
-    private static HOVERABLE summaryLine(int width, java.util.function.Supplier<String> value,
-                                         boolean header, java.util.function.BooleanSupplier warn) {
-        GText text = new GText(UI.FONT().S, 128);
-        text.setMaxWidth(width);
-        text.setMultipleLines(false);
-        GStat stat = new GStat(text) {
-            @Override public void update(GText t) {
-                if (header) t.lablify();
-                else if (warn.getAsBoolean()) t.errorify();
-                else t.normalify();
-                t.add(value.get());
-            }
-        };
-        stat.adjust();
-        return new HOVERABLE.HoverableAbs(width,UI.FONT().S.height()) {
-            @Override protected void render(SPRITE_RENDERER r,float ds,boolean isHovered) {
-                stat.render(r,body.x1(),body.x2(),body.y1(),body.y2());
-            }
-        };
+        clear.setDim(buttonWidth,buttonHeight).hoverInfoSet("Clear the snapshot and outline while keeping the tool open.");
+        controls.add(clear,buttonWidth+gap,0);
+        panel = new ArrayList<CLICKABLE>(controls);
     }
     private void showDetails(CLICKABLE trigger) {
         if (last == null) return;
@@ -138,7 +97,6 @@ final class InspectorTool extends PlacableMulti {
     private void clearSelection() {
         selected = null;
         last = null;
-        compact = CompactSummary.of(null,null);
         preview = null;
         previewBounds = null;
         outline.remove();
@@ -162,7 +120,6 @@ final class InspectorTool extends PlacableMulti {
             Totals nextTotals = DistrictScanner.scan(a, true);
             selected = next;
             last = nextTotals;
-            compact = CompactSummary.of(nextTotals,next);
             outline.add();
         } catch (RuntimeException | LinkageError ex) {
             InspectorScript.logFailure(ex);
@@ -226,7 +183,7 @@ final class InspectorTool extends PlacableMulti {
         row(box, "Vacant beds", t.vacantBeds());
         if (t.deficit() > 0) row(box, "Additional beds needed", t.deficit());
         else row(box, "Beds above requested jobs", t.surplus());
-        row(box, "Unfinished rooms (excluded)", t.unfinished);
+        row(box, "Unfinished rooms", t.unfinished);
         if (!t.species.isEmpty()) {
             box.sep(); box.textLL("Species: workers / residents"); box.NL();
             for (var entry : t.species.entrySet()) {
@@ -234,7 +191,6 @@ final class InspectorTool extends PlacableMulti {
                 box.add(box.text().add(entry.getValue()[0]).add(" / ").add(entry.getValue()[1])); box.NL();
             }
         }
-        box.textSL("Whole intersecting rooms; regular beds only. Gap is a planning estimate.");
     }
 }
 

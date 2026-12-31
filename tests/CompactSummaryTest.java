@@ -14,14 +14,7 @@ public final class CompactSummaryTest {
         s=CompactSummary.of(t,DistrictBounds.fromEndpoints(4,5,1,1));
         check(s.bedInfo().equals("Surplus beds: 10")&&!s.shortage(),s.bedInfo());
         check(CompactSummary.of(null,null).dimensions().equals("Drag to inspect"),"empty");
-        for(int width : new int[]{640,800,1024,1280,1920,2560,3840}) {
-            var l=CompactSummary.layout(width);
-            check(l.total()<=width-64&&l.total()<=780,"overflow "+width);
-            check(l.jobs()>0&&l.beds()>0&&l.measurement()>0&&l.actions()>0,"invalid width");
-            check(l.bedsX()>l.jobs()&&l.measurementX()>l.bedsX()+l.beds(),"column overlap");
-            check(l.actionsX()+l.actions()==l.total(),"action position");
-        }
-        System.out.println("District Inspector compact summary and layout tests passed.");
+        System.out.println("District Inspector live preview summary tests passed.");
     }
 }
 
