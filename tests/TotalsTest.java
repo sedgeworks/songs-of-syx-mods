@@ -51,6 +51,19 @@ public final class TotalsTest {
         if (grouped.projectionComplete()) throw new AssertionError("Unknown projections must stay unknown");
         equal(grouped.unknownJobRooms,1); equal(grouped.unknownBedRooms,1);
         equal(grouped.requested,26); equal(grouped.beds,20); equal(grouped.deficit(),6);
+        grouped.service("market","Market",20,0,15,1,.9);
+        grouped.service("market","Market",30,10,10,.5,1);
+        grouped.service("market","Market",10,9,5,1,1); // invalid counters
+        grouped.service("well","Well",4,4,0,0,0);
+        grouped.service("spectator","Spectator",10,0,10,Double.NaN,Double.NaN);
+        var market=grouped.services().get(0);
+        equal(market.facilities,3); equal(market.slots,50); equal(market.available,10);
+        equal(market.reserved,25); equal(market.needsWork,15); equal(market.invalid,1);
+        equal(market.fullNow,1); equal(market.dailyFull,1); equal(market.seasonalFull,1);
+        equal(market.peakSamples,2);
+        if (market.dailyPeak!=1 || market.seasonalPeak!=1) throw new AssertionError("Peak is max, not average");
+        equal(grouped.services().get(1).peakSamples,0);
+        equal(grouped.requested,26); equal(grouped.beds,20);
         System.out.println("District Inspector aggregation tests passed.");
     }
 }

@@ -43,6 +43,22 @@ final class DistrictSidebar extends ISidePanel {
                 String.valueOf(industry.maximum),industry.vacancies>0);
         }
         if (t.industries().isEmpty()) pair("No completed workplaces","",false);
+        heading("Service bottlenecks (unavailable)");
+        serviceRow("Service","Free / slots","Day / season","100% day",false,
+            "Worst unavailable-slot peak by service type. 100% day = facilities with no free slots at peak today or yesterday. Not denied visits.");
+        for (Totals.Service s : t.services()) {
+            String daily = s.peakSamples==0?"--":percent(s.dailyPeak);
+            String season = s.peakSamples==0?"--":percent(s.seasonalPeak);
+            String counts = s.available+" / "+s.slots+(s.invalid>0?"*":"");
+            String full = s.peakSamples==0?"--":s.dailyFull+"/"+s.peakSamples;
+            serviceRow(s.name+" ("+s.facilities+")",counts,daily+" / "+season,full,s.dailyFull>0||s.fullNow>0,
+                s.name+" | Facilities: "+s.facilities+" | Free: "+s.available+" | Reserved: "+s.reserved
+                +" | Unavailable / needs work: "+s.needsWork+" | Native slots: "+s.slots
+                +" | No free slots now: "+s.fullNow+" | 100% daily: "+s.dailyFull+" | 100% seasonal: "+s.seasonalFull
+                +" | Peak-reporting facilities: "+s.peakSamples+" | Invalid counts skipped: "+s.invalid
+                +". Unavailable includes unstocked or otherwise unready slots. Peaks are worst selected facility, not simultaneous district usage. Denied attempts are not tracked.");
+        }
+        if (t.services().isEmpty()) pair("No completed service facilities","",false);
         heading("Projected district (after completion)");
         pair("Unfinished rooms",String.valueOf(t.unfinished),false);
         pair("New estimated staff",estimate(t.plannedJobs,t.unknownJobRooms),false);
@@ -85,6 +101,16 @@ final class DistrictSidebar extends ISidePanel {
         scroll.init();
     }
 
+    private static String percent(double value) { return Math.round(value*100)+"%"; }
+    private void serviceRow(String name,String free,String peak,String full,boolean warn,String tooltip) {
+        GuiSection row = new GuiSection();
+        row.add(cell(name,155,false,false),0,0);
+        row.add(cell(free,88,false,false),155,0);
+        row.add(cell(peak,105,false,warn),243,0);
+        row.add(cell(full,52,false,warn),348,0);
+        row.hoverInfoSet(tooltip);
+        rows.add(row);
+    }
     private static String estimate(int known, int unknown) {
         return unknown>0 && known==0 ? "Unknown" : "~"+known+(unknown>0?" + ?":"");
     }

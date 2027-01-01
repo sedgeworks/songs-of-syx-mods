@@ -6,6 +6,9 @@ import settlement.stats.STATS;
 import settlement.room.main.Room;
 import settlement.room.main.RoomInstance;
 import settlement.room.main.RoomBlueprintIns;
+import settlement.room.service.module.ROOM_SERVICER;
+import settlement.room.service.module.RoomService.ROOM_SERVICE_HASER;
+import settlement.room.service.module.ROOM_SPECTATOR.ROOM_SPECTATOR_HASER;
 import settlement.room.home.house.HomeInstance;
 import settlement.room.main.employment.RoomEmploymentIns;
 import snake2d.util.datatypes.AREA;
@@ -36,6 +39,17 @@ final class DistrictScanner {
                 result.unfinished++;
                 if (species) project(result, room, x, y, samples);
                 continue;
+            }
+            if (species && room instanceof RoomInstance serviceRoom && serviceRoom instanceof ROOM_SERVICER servicer
+                && serviceRoom.blueprintI() instanceof ROOM_SERVICE_HASER) {
+                var service = servicer.service();
+                if (service != null) {
+                    // Spectator services have special scheduling; vanilla excludes their peak from mini tooltips.
+                    boolean peak = !(serviceRoom.blueprintI() instanceof ROOM_SPECTATOR_HASER);
+                    result.service(String.valueOf(serviceRoom.blueprintI().index()),
+                        String.valueOf(serviceRoom.blueprintI().info.names), service.total(), service.available(),
+                        service.reserved(), peak?service.loadDaily():Double.NaN, peak?service.loadSeason():Double.NaN);
+                }
             }
             if (room instanceof HomeInstance home) {
                 result.home(home.occupantsMax(), home.occupants());

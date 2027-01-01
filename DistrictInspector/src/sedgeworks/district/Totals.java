@@ -56,6 +56,41 @@ final class Totals {
     int projectedBeds() { return beds + plannedBeds; }
     boolean projectionComplete() { return unknownJobRooms == 0 && unknownBedRooms == 0; }
     int projectedBalance() { return projectedBeds()-projectedTarget(); }
+    static final class Service {
+        final String name;
+        int facilities, slots, available, reserved, needsWork, fullNow, dailyFull, seasonalFull, peakSamples, invalid;
+        double dailyPeak, seasonalPeak;
+        Service(String name) { this.name = name; }
+    }
+    private final Map<String, Service> services = new TreeMap<>();
+    void service(String key, String name, int total, int available, int reserved, double daily, double season) {
+        Service s = services.computeIfAbsent(key,k -> new Service(name));
+        s.facilities++;
+        // Match native service counters; exclude inconsistent snapshots instead of inventing slots.
+        if (total < 0 || available < 0 || reserved < 0 || (long)available+reserved > total) {
+            s.invalid++;
+            return;
+        }
+        s.slots += total; s.available += available; s.reserved += reserved;
+        s.needsWork += total-available-reserved;
+        if (total > 0 && available == 0) s.fullNow++;
+        if (total > 0 && Double.isFinite(daily) && Double.isFinite(season)
+            && daily>=0 && daily<=1 && season>=0 && season<=1) {
+            s.peakSamples++;
+            s.dailyPeak = Math.max(s.dailyPeak,daily);
+            s.seasonalPeak = Math.max(s.seasonalPeak,season);
+            if (daily >= 1) s.dailyFull++;
+            if (season >= 1) s.seasonalFull++;
+        }
+    }
+    java.util.List<Service> services() {
+        var list = new java.util.ArrayList<>(services.values());
+        list.sort(java.util.Comparator.comparingInt((Service s) -> s.dailyFull).reversed()
+            .thenComparing(java.util.Comparator.comparingInt((Service s) -> s.fullNow).reversed())
+            .thenComparing(java.util.Comparator.comparingDouble((Service s) -> s.dailyPeak).reversed())
+            .thenComparing(s -> s.name));
+        return list;
+    }
     final Map<String, int[]> species = new TreeMap<>();
     boolean includes(int id) { return seen.contains(id); }
     void species(String name, boolean employee) { species.computeIfAbsent(name, k -> new int[2])[employee ? 0 : 1]++; }
